@@ -1,6 +1,10 @@
-import pytest
-import tempfile
 import os
+import sys
+import tempfile
+
+import pytest
+from unittest.mock import MagicMock, patch
+
 from leetcode_solved import format_problem, write_output
 
 
@@ -80,10 +84,6 @@ class TestWriteOutput:
             assert count == 1
         finally:
             os.unlink(path)
-
-
-from unittest.mock import MagicMock, patch
-import sys
 
 
 class TestGetCsrfToken:
