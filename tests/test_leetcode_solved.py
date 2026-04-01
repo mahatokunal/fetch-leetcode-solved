@@ -80,3 +80,52 @@ class TestWriteOutput:
             assert count == 1
         finally:
             os.unlink(path)
+
+
+from unittest.mock import MagicMock, patch
+import sys
+
+
+class TestGetCsrfToken:
+    def test_returns_csrftoken_from_cookies(self):
+        from leetcode_solved import get_csrf_token
+        session = MagicMock()
+        session.cookies.get.return_value = "abc123"
+        token = get_csrf_token(session)
+        session.get.assert_called_once_with("https://leetcode.com/", timeout=10)
+        assert token == "abc123"
+
+
+class TestLogin:
+    def test_exits_when_leetcode_session_cookie_missing(self):
+        from leetcode_solved import login
+        session = MagicMock()
+        # csrftoken present, LEETCODE_SESSION absent (returns None)
+        session.cookies.get.side_effect = lambda key, *args, **kwargs: (
+            "csrf123" if key == "csrftoken" else None
+        )
+        with pytest.raises(SystemExit) as exc_info:
+            login(session, "user", "pass")
+        assert exc_info.value.code == 1
+
+    def test_posts_credentials_with_csrf(self):
+        from leetcode_solved import login
+        session = MagicMock()
+        # csrftoken present, LEETCODE_SESSION present (both return a value)
+        session.cookies.get.side_effect = lambda key, *args, **kwargs: (
+            "csrf123" if key == "csrftoken" else "session_value"
+        )
+        login(session, "myuser", "mypass")
+        session.post.assert_called_once_with(
+            "https://leetcode.com/accounts/login/",
+            data={
+                "login": "myuser",
+                "password": "mypass",
+                "csrfmiddlewaretoken": "csrf123",
+            },
+            headers={
+                "Referer": "https://leetcode.com/",
+                "X-CSRFToken": "csrf123",
+            },
+            timeout=10,
+        )

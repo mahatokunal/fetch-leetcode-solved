@@ -8,11 +8,28 @@ BASE_URL = "https://leetcode.com"
 
 
 def get_csrf_token(session):
-    pass
+    session.get(f"{BASE_URL}/", timeout=10)
+    return session.cookies.get("csrftoken")
 
 
 def login(session, username, password):
-    pass
+    csrf = get_csrf_token(session)
+    session.post(
+        f"{BASE_URL}/accounts/login/",
+        data={
+            "login": username,
+            "password": password,
+            "csrfmiddlewaretoken": csrf,
+        },
+        headers={
+            "Referer": f"{BASE_URL}/",
+            "X-CSRFToken": csrf,
+        },
+        timeout=10,
+    )
+    if not session.cookies.get("LEETCODE_SESSION"):
+        print("Login failed. Check your username and password.", file=sys.stderr)
+        sys.exit(1)
 
 
 def fetch_solved_problems(session):
