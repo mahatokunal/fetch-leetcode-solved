@@ -17,7 +17,6 @@ query progressList($pageNo: Int, $numPerPage: Int, $filters: ProgressListFilterI
       }
       lastSubmittedAt
     }
-    total
   }
 }
 """
