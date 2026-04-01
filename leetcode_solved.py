@@ -1,5 +1,4 @@
 import sys
-import getpass
 from datetime import datetime, timezone
 import requests
 
@@ -7,16 +6,15 @@ import requests
 BASE_URL = "https://leetcode.com"
 
 GRAPHQL_QUERY = """
-query progressList($pageNo: Int, $numPerPage: Int, $filters: ProgressListFilterInput) {
-  userProgressList(pageNo: $pageNo, numPerPage: $numPerPage, filters: $filters) {
-    data {
-      question {
-        questionFrontendId
-        title
-        difficulty
-      }
+query progressList($filters: UserProgressQuestionListInput) {
+  userProgressQuestionList(filters: $filters) {
+    questions {
+      frontendId
+      title
+      difficulty
       lastSubmittedAt
     }
+    totalNum
   }
 }
 """
@@ -27,29 +25,9 @@ def get_csrf_token(session):
     return session.cookies.get("csrftoken")
 
 
-def login(session, username, password):
-    csrf = get_csrf_token(session)
-    session.post(
-        f"{BASE_URL}/accounts/login/",
-        data={
-            "login": username,
-            "password": password,
-            "csrfmiddlewaretoken": csrf,
-        },
-        headers={
-            "Referer": f"{BASE_URL}/",
-            "X-CSRFToken": csrf,
-        },
-        timeout=10,
-    )
-    if not session.cookies.get("LEETCODE_SESSION"):
-        print("Login failed. Check your username and password.", file=sys.stderr)
-        sys.exit(1)
-
-
 def fetch_solved_problems(session):
     all_problems = []
-    page = 1
+    skip = 0
     per_page = 100
     csrf = session.cookies.get("csrftoken", "")
 
@@ -59,9 +37,11 @@ def fetch_solved_problems(session):
             json={
                 "query": GRAPHQL_QUERY,
                 "variables": {
-                    "pageNo": page,
-                    "numPerPage": per_page,
-                    "filters": {"status": "SOLVED"},
+                    "filters": {
+                        "questionStatus": "SOLVED",
+                        "skip": skip,
+                        "limit": per_page,
+                    },
                 },
             },
             headers={
@@ -72,23 +52,27 @@ def fetch_solved_problems(session):
             timeout=30,
         )
         data = response.json()
-        items = data["data"]["userProgressList"]["data"]
+        if "data" not in data:
+            print("Unexpected response:", data, file=sys.stderr)
+            sys.exit(1)
+        items = data["data"]["userProgressQuestionList"]["questions"]
         all_problems.extend(items)
         if len(items) < per_page:
             break
-        page += 1
+        skip += per_page
 
     return all_problems
 
 
 def format_problem(item):
-    q = item["question"]
-    number = q["questionFrontendId"]
-    title = q["title"]
-    difficulty = q["difficulty"]
-    ts = item["lastSubmittedAt"]
-    date = datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d")
-    return number, title, difficulty, date, ts
+    number = item["frontendId"]
+    title = item["title"]
+    difficulty = item["difficulty"]
+    raw = item["lastSubmittedAt"]
+    # lastSubmittedAt is an ISO datetime string
+    dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    date = dt.strftime("%Y-%m-%d")
+    return number, title, difficulty, date, dt
 
 
 def write_output(problems, path="solved.txt"):
@@ -101,13 +85,13 @@ def write_output(problems, path="solved.txt"):
 
 
 def main():
-    username = input("Username: ")
-    password = getpass.getpass("Password: ")
+    print("Paste your LEETCODE_SESSION cookie value (from browser DevTools).")
+    print("Steps: leetcode.com → F12 → Application → Cookies → LEETCODE_SESSION\n")
+    leetcode_session = input("LEETCODE_SESSION: ").strip()
 
     session = requests.Session()
-
-    print("Logging in...")
-    login(session, username, password)
+    session.cookies.set("LEETCODE_SESSION", leetcode_session, domain="leetcode.com")
+    get_csrf_token(session)  # populates csrftoken cookie
 
     print("Fetching solved problems...")
     problems = fetch_solved_problems(session)
