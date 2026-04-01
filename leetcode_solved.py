@@ -6,6 +6,22 @@ import requests
 
 BASE_URL = "https://leetcode.com"
 
+GRAPHQL_QUERY = """
+query progressList($pageNo: Int, $numPerPage: Int, $filters: ProgressListFilterInput) {
+  userProgressList(pageNo: $pageNo, numPerPage: $numPerPage, filters: $filters) {
+    data {
+      question {
+        questionFrontendId
+        title
+        difficulty
+      }
+      lastSubmittedAt
+    }
+    total
+  }
+}
+"""
+
 
 def get_csrf_token(session):
     session.get(f"{BASE_URL}/", timeout=10)
@@ -33,7 +49,37 @@ def login(session, username, password):
 
 
 def fetch_solved_problems(session):
-    pass
+    all_problems = []
+    page = 1
+    per_page = 100
+    csrf = session.cookies.get("csrftoken", "")
+
+    while True:
+        response = session.post(
+            f"{BASE_URL}/graphql",
+            json={
+                "query": GRAPHQL_QUERY,
+                "variables": {
+                    "pageNo": page,
+                    "numPerPage": per_page,
+                    "filters": {"status": "SOLVED"},
+                },
+            },
+            headers={
+                "Referer": f"{BASE_URL}/",
+                "X-CSRFToken": csrf,
+                "Content-Type": "application/json",
+            },
+            timeout=30,
+        )
+        data = response.json()
+        items = data["data"]["userProgressList"]["data"]
+        all_problems.extend(items)
+        if len(items) < per_page:
+            break
+        page += 1
+
+    return all_problems
 
 
 def format_problem(item):

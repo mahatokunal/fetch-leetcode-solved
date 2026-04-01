@@ -129,3 +129,56 @@ class TestLogin:
             },
             timeout=10,
         )
+
+
+class TestFetchSolvedProblems:
+    def _make_graphql_response(self, items, total=None):
+        if total is None:
+            total = len(items)
+        return MagicMock(
+            json=MagicMock(return_value={
+                "data": {
+                    "userProgressList": {
+                        "data": items,
+                        "total": total,
+                    }
+                }
+            })
+        )
+
+    def test_returns_all_problems_single_page(self):
+        from leetcode_solved import fetch_solved_problems
+        session = MagicMock()
+        session.cookies.get.return_value = "csrf123"
+        items = [
+            {"question": {"questionFrontendId": "1", "title": "Two Sum", "difficulty": "Easy"}, "lastSubmittedAt": 1704067200},
+            {"question": {"questionFrontendId": "42", "title": "Trapping Rain Water", "difficulty": "Hard"}, "lastSubmittedAt": 1710720000},
+        ]
+        session.post.return_value = self._make_graphql_response(items)
+        result = fetch_solved_problems(session)
+        assert len(result) == 2
+        assert result[0]["question"]["title"] == "Two Sum"
+
+    def test_paginates_until_partial_page(self):
+        from leetcode_solved import fetch_solved_problems
+        session = MagicMock()
+        session.cookies.get.return_value = "csrf123"
+
+        # First page: 100 items (full page)
+        page1_items = [
+            {"question": {"questionFrontendId": str(i), "title": f"Problem {i}", "difficulty": "Easy"}, "lastSubmittedAt": i}
+            for i in range(100)
+        ]
+        # Second page: 3 items (partial — signals end)
+        page2_items = [
+            {"question": {"questionFrontendId": str(i), "title": f"Problem {i}", "difficulty": "Easy"}, "lastSubmittedAt": i}
+            for i in range(100, 103)
+        ]
+
+        session.post.side_effect = [
+            self._make_graphql_response(page1_items),
+            self._make_graphql_response(page2_items),
+        ]
+        result = fetch_solved_problems(session)
+        assert len(result) == 103
+        assert session.post.call_count == 2
