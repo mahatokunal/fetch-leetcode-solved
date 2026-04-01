@@ -3,7 +3,7 @@ import sys
 import tempfile
 
 import pytest
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 from leetcode_solved import format_problem, write_output
 
