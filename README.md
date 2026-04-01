@@ -16,6 +16,30 @@ LeetCode doesn't give you an easy way to export or review your full solved probl
 
 ---
 
+## What you can do with the output
+
+Once you have your `solved.txt`, paste it into **ChatGPT** or **Claude** and unlock a personalized study assistant:
+
+- **Learn from your history** — ask it to identify your weak areas based on the difficulties and topics you've solved (or avoided)
+- **Get a revision plan** — "Based on my solved list, what should I revise this week before my interview?"
+- **Find gaps** — "Which important LeetCode patterns am I missing based on what I've solved?"
+- **Targeted practice** — "I've solved these medium graph problems — give me a harder one I haven't seen"
+- **Spaced repetition** — "Which of these problems did I solve longest ago and should revisit?"
+
+Example prompt to get started:
+
+```
+Here is my full list of solved LeetCode problems:
+
+[paste solved.txt contents here]
+
+Based on this, what topics should I focus on next to improve for technical interviews?
+```
+
+The more problems you've solved, the more personalized and useful the AI's recommendations become.
+
+---
+
 ## Requirements
 
 - Python 3.7+
