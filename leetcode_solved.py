@@ -30,7 +30,12 @@ def format_problem(item):
 
 
 def write_output(problems, path="solved.txt"):
-    pass
+    formatted = [format_problem(p) for p in problems]
+    formatted.sort(key=lambda x: x[4], reverse=True)
+    with open(path, "w") as f:
+        for number, title, difficulty, date, _ in formatted:
+            f.write(f"{number}. {title} [{difficulty}] - {date}\n")
+    return len(formatted)
 
 
 def main():
