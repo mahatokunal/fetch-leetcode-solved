@@ -101,7 +101,22 @@ def write_output(problems, path="solved.txt"):
 
 
 def main():
-    pass
+    username = input("Username: ")
+    password = getpass.getpass("Password: ")
+
+    session = requests.Session()
+
+    print("Logging in...")
+    login(session, username, password)
+
+    print("Fetching solved problems...")
+    problems = fetch_solved_problems(session)
+
+    if not problems:
+        print("Warning: No solved problems found.", file=sys.stderr)
+
+    n = write_output(problems)
+    print(f"Saved {n} problems to solved.txt")
 
 
 if __name__ == "__main__":
